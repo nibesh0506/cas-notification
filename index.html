@@ -1,0 +1,319 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CAS NOTIFICATION">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<title>CAS NOTIFICATION</title>
+<link rel="manifest" href="./manifest.json">
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at top, #172b50, #070b16 70%);
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+}
+
+.container { width: 100%; max-width: 700px; }
+
+.logo {
+  width: 75px;
+  height: 75px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 25px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #358dff, #7755ff);
+  font-size: 34px;
+  box-shadow: 0 10px 45px #358dff44;
+}
+
+h1 {
+  font-size: clamp(26px, 6vw, 43px);
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  margin-top: 12px;
+  color: #94a7c6;
+}
+
+.zone {
+  margin: 40px 0 20px;
+  color: #70caff;
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.timebox {
+  padding: 24px 5px;
+  background: #ffffff0d;
+  border: 1px solid #ffffff19;
+  border-radius: 16px;
+}
+
+.number {
+  font-size: clamp(29px, 7vw, 54px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #70caff;
+}
+
+.label {
+  margin-top: 9px;
+  font-size: 10px;
+  color: #9eacc3;
+  letter-spacing: 1px;
+}
+
+.clock {
+  margin-top: 30px;
+  font-size: 22px;
+  color: #d6e4fa;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 25px auto 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #398cff;
+  color: white;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:active { transform: scale(.98); }
+
+.secondary {
+  background: #ffffff12;
+  border: 1px solid #ffffff25;
+}
+
+.status {
+  min-height: 20px;
+  margin-top: 15px;
+  color: #91a8ca;
+  font-size: 13px;
+}
+
+.footer {
+  margin-top: 50px;
+  color: #61718d;
+  font-size: 12px;
+}
+
+@media(max-width: 420px) {
+  .countdown { gap: 6px; }
+  .timebox { padding: 20px 2px; }
+}
+</style>
+</head>
+
+<body>
+<main class="container">
+
+  <div class="logo">🔔</div>
+
+  <h1>CAS NOTIFICATION</h1>
+  <p class="subtitle">Every second brings us closer to midnight.</p>
+
+  <div class="zone">NEPAL STANDARD TIME · UTC+05:45</div>
+
+  <section class="countdown">
+    <div class="timebox">
+      <div class="number" id="days">00</div>
+      <div class="label">DAYS</div>
+    </div>
+    <div class="timebox">
+      <div class="number" id="hours">00</div>
+      <div class="label">HOURS</div>
+    </div>
+    <div class="timebox">
+      <div class="number" id="minutes">00</div>
+      <div class="label">MINUTES</div>
+    </div>
+    <div class="timebox">
+      <div class="number" id="seconds">00</div>
+      <div class="label">SECONDS</div>
+    </div>
+  </section>
+
+  <div class="clock" id="clock">00:00:00 NPT</div>
+
+  <button id="enableBtn">Enable CAS Notifications</button>
+
+  <button class="secondary" id="installBtn" hidden>
+    Add CAS to Home Screen
+  </button>
+
+  <div class="status" id="status">
+    Notifications not enabled.
+  </div>
+
+  <div class="footer">
+    CAS NOTIFICATION ·
+  </div>
+
+</main>
+
+<script>
+const OFFSET = 5 * 60 + 45;
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+let notifiedFor = "";
+let notificationReady = false;
+let deferredInstall = null;
+
+function nepalDate() {
+  return new Date(Date.now() + OFFSET * 60000);
+}
+
+function nextMidnight() {
+  const n = nepalDate();
+
+  return Date.UTC(
+    n.getUTCFullYear(),
+    n.getUTCMonth(),
+    n.getUTCDate() + 1
+  ) - OFFSET * 60000;
+}
+
+function update() {
+  const now = Date.now();
+  const target = nextMidnight();
+  const remaining = Math.max(0, target - now);
+
+  const total = Math.floor(remaining / 1000);
+
+  $("days").textContent = pad(Math.floor(total / 86400));
+  $("hours").textContent = pad(Math.floor(total % 86400 / 3600));
+  $("minutes").textContent = pad(Math.floor(total % 3600 / 60));
+  $("seconds").textContent = pad(total % 60);
+
+  const n = nepalDate();
+
+  $("clock").textContent =
+    pad(n.getUTCHours()) + ":" +
+    pad(n.getUTCMinutes()) + ":" +
+    pad(n.getUTCSeconds()) + " NPT";
+
+  const dateKey =
+    n.getUTCFullYear() + "-" +
+    pad(n.getUTCMonth() + 1) + "-" +
+    pad(n.getUTCDate());
+
+  if (
+    n.getUTCHours() === 0 &&
+    n.getUTCMinutes() === 0 &&
+    n.getUTCSeconds() === 0 &&
+    notifiedFor !== dateKey
+  ) {
+    notifiedFor = dateKey;
+    notifyMidnight();
+  }
+}
+
+async function notifyMidnight() {
+  if ("serviceWorker" in navigator &&
+      Notification.permission === "granted") {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification("🔔 CAS NOTIFICATION", {
+        body: "It's 00:00! A new day has started.",
+        icon: "./icon-192.png",
+        badge: "./icon-192.png",
+        tag: "cas-midnight",
+        requireInteraction: true
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  }
+}
+
+async function enableNotifications() {
+  if (!("Notification" in window)) {
+    $("status").textContent = "Notifications are not supported.";
+    return;
+  }
+
+  if (!("serviceWorker" in navigator)) {
+    $("status").textContent = "Service workers are not supported.";
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      $("status").textContent = "Please allow notifications.";
+      return;
+    }
+
+    await navigator.serviceWorker.ready;
+
+    notificationReady = true;
+    $("status").textContent = "✓ CAS notifications enabled!";
+    $("enableBtn").textContent = "Notifications Enabled";
+
+  } catch (error) {
+    $("status").textContent = "Could not enable notifications.";
+  }
+}
+
+$("enableBtn").addEventListener("click", enableNotifications);
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js")
+    .catch(error => console.error("SW error:", error));
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstall = event;
+  $("installBtn").hidden = false;
+});
+
+$("installBtn").addEventListener("click", async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+  } else {
+    $("status").textContent =
+      "In Safari: Share → Add to Home Screen.";
+  }
+});
+
+update();
+setInterval(update, 250);
+</script>
+</body>
+</html>
